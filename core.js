@@ -706,6 +706,11 @@
     return '下校 ' + c.time + '（' + gradeLabel(c.grades) + '）';
   }
 
+  // 予定の番号（UID）。時刻を含めないので、訂正版で時刻が変わっても同じ予定として上書きされる
+  function eventUid(c) {
+    return 'geko-' + c.date.replace(/-/g, '') + '-g' + c.grades.join('') + '@geko-calendar';
+  }
+
   function icsEscape(s) {
     return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
   }
@@ -734,8 +739,11 @@
     cands.forEach((c) => {
       const end = addMinutes(c.date, c.time, dur);
       lines.push('BEGIN:VEVENT');
-      lines.push('UID:geko-' + c.date.replace(/-/g, '') + '-' + c.time.replace(':', '') + '-g' + c.grades.join('') + '@geko-calendar');
+      lines.push('UID:' + eventUid(c));
       lines.push('DTSTAMP:' + now);
+      lines.push('LAST-MODIFIED:' + now);
+      // 新しく作ったファイルほど大きい番号にして、取り込み直したときに上書きされるようにする
+      lines.push('SEQUENCE:' + (o.sequence || 0));
       lines.push('DTSTART;TZID=Asia/Tokyo:' + compact(c.date, c.time));
       lines.push('DTEND;TZID=Asia/Tokyo:' + compact(end.date, end.time));
       lines.push('SUMMARY:' + icsEscape(eventTitle(c)));
@@ -762,7 +770,7 @@
   const api = {
     normalizeText, parseDismissalText, parseMulti, parseGradeSpec, parseHeader, calendarYear, daysInMonth,
     weekdayOf, isoDate, detectGrid, toGray, estimateSkew, rotateGray, readTablePage, mergeTables, resolveMonth, buildFromTable, splitPastedText,
-    makeCandidates, buildIcs, googleCalendarUrl, eventTitle, gradeLabel, WEEKDAYS
+    makeCandidates, buildIcs, googleCalendarUrl, eventTitle, eventUid, gradeLabel, WEEKDAYS
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GekoCore = api;

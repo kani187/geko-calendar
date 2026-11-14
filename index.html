@@ -143,10 +143,15 @@
   .banner { display: flex; gap: 10px; align-items: center; background: var(--accent-soft); border-radius: 14px; padding: 10px 12px; margin: 12px 0 0; font-size: .92rem; }
   .banner img { width: 36px; height: 36px; border-radius: 9px; flex: none; }
   .banner .x { margin-left: auto; border: 0; background: none; color: var(--muted); padding: 4px 8px; font-size: 1.1rem; box-shadow: none; }
+  .banner.warn { background: var(--err-bg); border: 2px solid var(--err); }
+  .banner .btnlink { display: inline-block; margin-top: 8px; padding: 8px 14px; border-radius: 10px; background: var(--accent); color: var(--accent-text); font-weight: bold; text-decoration: none; }
+  .difflist { margin: 4px 0 10px; padding-left: 1.2em; font-size: .92rem; }
+  .difflist li { margin: 3px 0; }
+  .difflist .del { color: var(--err); font-weight: 600; }
   a { color: var(--accent); }
 </style>
 <!-- 共通ロジック（外部通信なし） -->
-<script src="core.js?v=2026.11.05"></script>
+<script src="core.js?v=2026.11.14"></script>
 <!-- 文字認識（端末内で実行。初回だけ認識データをダウンロード） -->
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js" defer></script>
 </head>
@@ -165,6 +170,15 @@
     <img src="icons/icon-192.png" alt="">
     <div id="installText"></div>
     <button class="x" id="installClose" aria-label="閉じる">×</button>
+  </div>
+
+  <!-- LINEなどのアプリの中で開いたとき（ファイルを保存できない） -->
+  <div class="banner warn" id="inAppBanner" hidden>
+    <div>
+      <strong>このままでは、予定をカレンダーに入れられません。</strong><br>
+      LINEなど、ほかのアプリの中で開いているためです。下のボタンで<span class="browserName">Chrome</span>で開き直してください。
+      <a class="btnlink openBrowser" href="#"><span class="browserName">Chrome</span>で開き直す</a>
+    </div>
   </div>
 
   <div class="flow" aria-hidden="true">
@@ -222,6 +236,16 @@
     <h2><span class="step" id="step4">4</span>カレンダーに入れる</h2>
     <span class="devname" id="devName"></span>
     <p id="selCount" style="font-weight:700"></p>
+
+    <!-- 前回この端末で入れた予定との比較（訂正版・二重登録の対策） -->
+    <div id="diffBox" hidden>
+      <div class="note info" id="diffSummary"></div>
+      <ul id="diffList" class="difflist"></ul>
+      <label class="dest"><input type="radio" name="sendMode" value="changed">
+        <span><b>変わった予定だけ入れる</b><span class="muted" id="modeChangedDesc"></span></span></label>
+      <label class="dest"><input type="radio" name="sendMode" value="all">
+        <span><b>全部入れ直す</b><span class="muted">同じ日・同じ学年の予定は、新しい時刻に上書きされます</span></span></label>
+    </div>
     <div class="row" style="margin-bottom:6px">
       <label>お知らせ（通知）：
         <select id="alarm">
@@ -277,10 +301,11 @@
       <ol class="guide">
         <li id="aS1" class="now">
           <button class="primary big" id="icsBtnAndroid">予定のファイルを保存</button>
+          <span class="muted" style="display:block">「ファイルのダウンロードには対応していません」と出たときは、<a class="openBrowser" href="#">Chromeで開き直して</a>ください（PDFはもう一度選びます）。</span>
         </li>
         <li id="aS2" class="later">
-          画面の下に出る「<strong>開く</strong>」を押します。
-          <span class="muted" style="display:block">「開く」が消えてしまったときは、「Files」アプリ →「ダウンロード」→「<strong id="aFile">geko_….ics</strong>」を押してください。</span>
+          保存したファイルを開きます。Chromeの右上「<strong>︙</strong>」→「<strong>ダウンロード</strong>」→「<strong id="aFile">geko_….ics</strong>」を押してください。
+          <span class="muted" style="display:block">画面の下に「開く」が出たときは、それを押しても同じです。「ダウンロード」に見つからないときは、「Files」アプリ →「ダウンロード」から開けます。</span>
         </li>
         <li id="aS3" class="later">
           Googleカレンダーで「予定を追加しますか？」と出たら「<strong>追加</strong>」を押すと完了です。
@@ -350,7 +375,7 @@
     <details><summary>個人情報や費用は？</summary>
       <p class="muted">PDFはこの端末の中で読み取り、どこにも送りません。料金はかかりません（初回のデータ取得で通信量だけ使います）。</p></details>
   </section>
-  <p class="muted" style="text-align:center;font-size:12px">バージョン 2026.11.05（iPhoneでの読み取りに対応）</p>
+  <p class="muted" style="text-align:center;font-size:12px">バージョン 2026.11.14（訂正版との比較・二重登録の防止）</p>
 </main>
 
 <script type="module">
@@ -445,6 +470,21 @@ window.addEventListener('beforeinstallprompt', (e) => {
     installEvent.prompt(); await installEvent.userChoice; $('installBanner').hidden = true;
   });
 });
+// ---------- LINEなどのアプリ内ブラウザ（ファイルを保存できない）→ Chrome / Safari で開き直す ----------
+const isInApp = /; wv\)|Line\/|FBAN|FBAV|Instagram| GSA\/|YJApp|KAKAOTALK/i.test(UA);
+function browserUrl() {
+  const here = location.href.split('#')[0];
+  if (/Line\//.test(UA)) return here + (here.includes('?') ? '&' : '?') + 'openExternalBrowser=1';  // LINEの公式の指定
+  if (isAndroid) {
+    return 'intent://' + location.host + location.pathname + location.search
+      + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(here) + ';end';
+  }
+  if (isIOS) return 'x-safari-' + here;  // iOS 17以降でSafariが開く
+  return here;
+}
+document.querySelectorAll('.openBrowser').forEach((a) => { a.href = browserUrl(); });
+document.querySelectorAll('.browserName').forEach((s) => { s.textContent = isIOS ? 'Safari' : 'Chrome'; });
+if (isInApp) $('inAppBanner').hidden = false;
 if (isIOS) showInstall('Safariの<strong>共有ボタン</strong>（□に↑）→「<strong>ホーム画面に追加</strong>」で、次からすぐ開けます。');
 
 // ---------- 1. 学年 ----------
@@ -777,7 +817,62 @@ function selectedCands() {
   return current.filter((x) => selected.has(x.key)).map((x) => x.c)
     .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
 }
-function signature() { return Array.from(selected).sort().join('|') + '#' + $('alarm').value; }
+function signature() { return Array.from(selected).sort().join('|') + '#' + $('alarm').value + '#' + sendMode; }
+
+// ---------- 前回この端末で入れた予定との比較 ----------
+// 記録は端末の中だけ（パソコンで入れた分はスマホでは比べられない）
+// 比べる相手は、このページを開いた時点の記録（開いている間に保存した分は次回から比べる）
+let sendMode = 'changed';
+const sentBefore = store.get('geko.sent', {});
+function diffWithSent(list) {
+  const sent = sentBefore;
+  const months = new Set(list.map((c) => c.date.slice(0, 7)));
+  const prev = Object.entries(sent).filter(([, r]) => months.has(r.date.slice(0, 7)));
+  if (!prev.length) return null;
+  const now = new Set(list.map((c) => C.eventUid(c)));
+  const same = [], changed = [], added = [];
+  list.forEach((c) => {
+    const r = sent[C.eventUid(c)];
+    if (!r) added.push(c); else if (r.time !== c.time) changed.push({ c, was: r.time }); else same.push(c);
+  });
+  const removed = prev.filter(([uid]) => !now.has(uid)).map(([, r]) => r)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+  return { same, changed, added, removed };
+}
+function exportList() {
+  const list = selectedCands();
+  const d = diffWithSent(list);
+  if (!d || sendMode === 'all') return list;
+  const send = new Set([...d.added, ...d.changed.map((x) => x.c)]);
+  return list.filter((c) => send.has(c));
+}
+function rememberSent(list) {
+  const sent = store.get('geko.sent', {});
+  list.forEach((c) => { sent[C.eventUid(c)] = { date: c.date, time: c.time, title: C.eventTitle(c) }; });
+  // 古い記録（1年以上前）は消す
+  const limit = new Date(Date.now() - 366 * 864e5).toISOString().slice(0, 10);
+  Object.keys(sent).forEach((k) => { if (sent[k].date < limit) delete sent[k]; });
+  store.set('geko.sent', sent);
+}
+document.querySelectorAll('input[name=sendMode]').forEach((r) => r.addEventListener('change', () => { sendMode = r.value; renderOutput(); }));
+
+function renderDiff(list) {
+  const d = diffWithSent(list);
+  $('diffBox').hidden = !d;
+  if (!d) return;
+  const box = $('diffList'); box.textContent = '';
+  d.changed.forEach((x) => box.append(el('li', {}, dateLabel(x.c.date) + '：' + x.was + ' → ',
+    el('b', {}, x.c.time), '（' + C.gradeLabel(x.c.grades) + '）に変更')));
+  d.added.forEach((c) => box.append(el('li', {}, dateLabel(c.date) + '：' + C.eventTitle(c) + ' を追加')));
+  d.removed.forEach((r) => box.append(el('li', { class: 'del' }, dateLabel(r.date) + '：' + r.title
+    + ' は今回ありません。カレンダーから手で消してください')));
+  const diffs = d.changed.length + d.added.length;
+  $('diffSummary').textContent = diffs || d.removed.length
+    ? 'この端末で前に入れた予定と比べました。変わったのは ' + (diffs + d.removed.length) + '件で、ほかの ' + d.same.length + '件は前回と同じです。'
+    : '前回この端末で入れた予定と同じです（' + d.same.length + '件）。もう一度入れる必要はありません。';
+  $('modeChangedDesc').textContent = diffs ? diffs + '件だけ入れます。前に入れた予定は上書きされます' : '入れる予定はありません';
+  document.querySelectorAll('input[name=sendMode]').forEach((r) => { r.checked = r.value === sendMode; });
+}
 
 function setGuide(prefix, n, nowStep) {
   for (let i = 1; i <= n; i += 1) {
@@ -787,12 +882,13 @@ function setGuide(prefix, n, nowStep) {
 }
 
 function renderOutput() {
-  const list = selectedCands();
+  renderDiff(selectedCands());
+  const list = exportList();
   const n = list.length;
   const warnSel = list.filter((c) => !c.eligible).length;
   $('selCount').textContent = n
     ? n + '件の予定を入れます' + (warnSel ? '（うち要確認 ' + warnSel + '件）' : '')
-    : '上の「3」で、入れる予定にチェックを付けてください。';
+    : selected.size ? '入れる予定はありません。' : '上の「3」で、入れる予定にチェックを付けてください。';
   ['icsBtnIos', 'icsBtnAndroid', 'icsBtnGoogle', 'icsBtnPc', 'icsBtnAny', 'shareBtn', 'gShare'].forEach((id) => { $(id).disabled = !n; });
   $('icsBtnIos').textContent = 'カレンダーに追加' + (n ? '（' + n + '件）' : '');
   $('icsBtnAndroid').textContent = '予定のファイルを保存' + (n ? '（' + n + '件）' : '');
@@ -813,9 +909,12 @@ function renderOutput() {
 
 // asFile：iPhoneでは .ics を開くとカレンダー追加画面になるため、Googleに取り込む用は「ファイル」として保存させる
 function icsFile(asFile) {
-  const list = selectedCands();
+  const list = exportList();
   const alarm = Number($('alarm').value) || undefined;
-  const text = C.buildIcs(list, { alarmMinutes: alarm });
+  // 新しいファイルほど大きい番号（2026年からの分数）にして、取り込み直したら上書きされるようにする
+  const sequence = Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 60000);
+  const text = C.buildIcs(list, { alarmMinutes: alarm, sequence });
+  rememberSent(list);
   const first = list[0].date.replace(/-/g, '').slice(0, 6);
   return new File([text], 'geko_' + first + '.ics', { type: asFile && isIOS ? 'application/octet-stream' : 'text/calendar' });
 }
