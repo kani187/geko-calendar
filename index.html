@@ -298,25 +298,33 @@
 
     <!-- Android：保存した .ics をGoogleカレンダーのアプリで開くと、まとめて追加できる（2025年10月以降のアプリ） -->
     <div id="wayAndroid" hidden>
+      <p class="muted">毎月この順に進めます。手順は毎回ここに出るので、覚えておかなくて大丈夫です。</p>
       <ol class="guide">
         <li id="aS1" class="now">
-          <button class="primary big" id="icsBtnAndroid">予定のファイルを保存</button>
-          <span class="muted" style="display:block">「ファイルのダウンロードには対応していません」と出たときは、<a class="openBrowser" href="#">Chromeで開き直して</a>ください（PDFはもう一度選びます）。</span>
+          <button class="primary big" id="icsBtnAndroid">カレンダーで開く</button>
+          <span class="muted" style="display:block" id="aS1Note"></span>
         </li>
         <li id="aS2" class="later">
-          保存したファイルを開きます。Chromeの右上「<strong>︙</strong>」→「<strong>ダウンロード</strong>」→「<strong id="aFile">geko_….ics</strong>」を押してください。
-          <span class="muted" style="display:block">画面の下に「開く」が出たときは、それを押しても同じです。「ダウンロード」に見つからないときは、「Files」アプリ →「ダウンロード」から開けます。</span>
+          <span class="aShare">画面の下から「共有」の画面が出ます。その中の「<strong>カレンダー</strong>」と書かれたアイコンを押します。
+            <span class="muted" style="display:block">見つからないときは、アイコンの列を指で左へずらすと出てきます。それでも無いときは、下の「うまくいかないとき」を見てください。</span></span>
+          <span class="aSave">保存したファイルを開きます。画面の下に「<strong>開く</strong>」が出たら押します。
+            <span class="muted" style="display:block">出ないときは「<strong>Files</strong>」アプリ →「<strong>ダウンロード</strong>」→「<strong class="aFile">geko_….ics</strong>」を押します。アプリを選ぶ画面が出たら「<strong>カレンダー</strong>」を選びます。</span></span>
         </li>
         <li id="aS3" class="later">
-          Googleカレンダーで「予定を追加しますか？」と出たら「<strong>追加</strong>」を押すと完了です。
-          <span class="muted" style="display:block">アプリを選ぶ画面が出たら「カレンダー」（Googleカレンダー）を選んでください。</span>
+          「<strong>ICSファイル</strong>」という画面に、予定の一覧が出ます。右上の「<strong>すべて追加</strong>」を押します。
+        </li>
+        <li id="aS4" class="later">
+          「<strong>カレンダー</strong>」という一覧が出ます。<strong>前の月と同じカレンダー</strong>を押すと完了です。
+          <span class="muted" style="display:block">家族にも見せたいときは、家族と共有しているカレンダーを選びます。終わったら、Googleカレンダーで予定が入ったか確かめてください。</span>
         </li>
       </ol>
       <details class="help">
-        <summary>「追加」の画面が出ないとき</summary>
+        <summary>うまくいかないとき</summary>
         <ol>
-          <li>Playストアで「Googleカレンダー」を最新にしてから、もう一度ファイルを開いてください。</li>
-          <li>それでもだめなときは、ウェブ版のGoogleカレンダーから取り込めます。<button id="toAndroidWeb" style="margin-top:6px">ウェブ版で取り込む手順を見る</button></li>
+          <li class="aShare">「共有」の画面に「カレンダー」が無いとき：<button id="icsBtnAndroidSave" style="margin-top:6px">予定のファイルを保存</button> を押し、「Files」アプリ →「ダウンロード」→「<strong class="aFile">geko_….ics</strong>」を押します。アプリを選ぶ画面が出たら「カレンダー」を選び、上の手順3へ進みます。</li>
+          <li>「ファイルのダウンロードには対応していません」と出たとき：<a class="openBrowser" href="#">Chromeで開き直して</a>ください（PDFはもう一度選びます）。</li>
+          <li>「ICSファイル」の画面が出ないとき：Playストアで「Googleカレンダー」を最新にしてから、もう一度やり直してください。</li>
+          <li>それでもだめなときは、Chromeでウェブ版のGoogleカレンダーを開いて取り込めます（スマホだけでできます）。<button id="toAndroidWeb" style="margin-top:6px">その手順を見る</button></li>
         </ol>
       </details>
     </div>
@@ -375,7 +383,7 @@
     <details><summary>個人情報や費用は？</summary>
       <p class="muted">PDFはこの端末の中で読み取り、どこにも送りません。料金はかかりません（初回のデータ取得で通信量だけ使います）。</p></details>
   </section>
-  <p class="muted" style="text-align:center;font-size:12px">バージョン 2026.11.14（訂正版との比較・二重登録の防止）</p>
+  <p class="muted" style="text-align:center;font-size:12px">バージョン 2026.12.03（Androidのカレンダーへの入れ方の案内を変更）</p>
 </main>
 
 <script type="module">
@@ -392,6 +400,8 @@ const OCR_PER_SCALE = 4;          // 見出し1回＋下校時刻2回＋日付1�
 const UA = navigator.userAgent;
 const isIOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
 const isAndroid = /Android/i.test(UA);
+// Android で .ics を共有メニューに渡せるか（渡せない端末は「保存して開く」手順にする）
+const androidShare = isAndroid && !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'a.ics', { type: 'text/calendar' })] }));
 const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 // ---------- 端末への保存（読めない環境でも動くように） ----------
@@ -891,12 +901,13 @@ function renderOutput() {
     : selected.size ? '入れる予定はありません。' : '上の「3」で、入れる予定にチェックを付けてください。';
   ['icsBtnIos', 'icsBtnAndroid', 'icsBtnGoogle', 'icsBtnPc', 'icsBtnAny', 'shareBtn', 'gShare'].forEach((id) => { $(id).disabled = !n; });
   $('icsBtnIos').textContent = 'カレンダーに追加' + (n ? '（' + n + '件）' : '');
-  $('icsBtnAndroid').textContent = '予定のファイルを保存' + (n ? '（' + n + '件）' : '');
+  $('icsBtnAndroid').textContent = (androidShare ? 'カレンダーで開く' : '予定のファイルを保存') + (n ? '（' + n + '件）' : '');
+  $('icsBtnAndroidSave').disabled = !n;
   $('icsBtnGoogle').textContent = '予定のファイルを保存' + (n ? '（' + n + '件）' : '');
   // 選び直したら、保存からやり直してもらう
   const sig = signature();
   if (savedSig.ios !== sig) setGuide('iosS', 2, 1);
-  if (savedSig.android !== sig) setGuide('aS', 3, 1);
+  if (savedSig.android !== sig) setGuide('aS', 4, 1);
   if (savedSig.google !== sig) {
     setGuide('gS', 4, 1);
     $('gImport').classList.add('disabled'); $('gSaved').textContent = '';
@@ -973,11 +984,18 @@ $('gHow').textContent = isAndroid
     : 'Googleへのログインを求められたら、いつものアカウントでログインしてください。左の「インポート」を選ぶと表示されます。';
 
 $('icsBtnIos').addEventListener('click', () => { saveIcs(false); savedSig.ios = signature(); setGuide('iosS', 2, 2); });
-$('icsBtnAndroid').addEventListener('click', () => {
-  const f = saveIcs(false);
-  $('aFile').textContent = f.name;
-  savedSig.android = signature(); setGuide('aS', 3, 2);
+// Android：共有メニューから「カレンダー」に直接渡す（Filesアプリを探す手間を省く）。共有できない端末は保存して開く
+function androidSaved(f) {
+  document.querySelectorAll('.aFile').forEach((s) => { s.textContent = f.name; });
+  savedSig.android = signature(); setGuide('aS', 4, 2);
+}
+$('icsBtnAndroid').addEventListener('click', async () => {
+  if (!androidShare) { androidSaved(saveIcs(false)); return; }
+  const f = icsFile(false);
+  androidSaved(f);
+  try { await navigator.share({ files: [f], title: '下校時刻' }); setGuide('aS', 4, 3); } catch (e) { /* キャンセル */ }
 });
+$('icsBtnAndroidSave').addEventListener('click', () => androidSaved(saveIcs(false)));
 $('icsBtnPc').addEventListener('click', () => saveIcs(false));
 $('icsBtnAny').addEventListener('click', () => saveIcs(false));
 function googleSaved(f) {
@@ -1004,6 +1022,11 @@ if (!canShareFiles) $('shareBtn').parentElement.hidden = true;
 $('shareBtn').addEventListener('click', async () => {
   try { await navigator.share({ files: [icsFile(false)], title: '下校時刻' }); savedSig.ios = signature(); } catch (e) { /* キャンセル */ }
 });
+document.querySelectorAll('.aShare').forEach((e) => { e.hidden = !androidShare; });
+document.querySelectorAll('.aSave').forEach((e) => { e.hidden = androidShare; });
+$('aS1Note').textContent = androidShare
+  ? 'ボタンを押すと、次の画面に進みます。'
+  : 'ボタンを押すと、予定のファイル（geko_….ics）が保存されます。';
 $('gShare').addEventListener('click', async () => {
   try { const f = icsFile(true); await navigator.share({ files: [f], title: '下校時刻' }); googleSaved(f); } catch (e) { /* キャンセル */ }
 });
